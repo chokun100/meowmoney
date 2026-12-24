@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>น้องแมวสรุปเงิน</title>
+  <meta name="description" content="แอปสรุปรายรับรายจ่ายน่ารักสำหรับน้องแมว">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#A67C52">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="น้องแมวสรุปเงิน">
+  <link rel="apple-touch-icon" href="assets/logo.jpg">
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <img src="assets/logo.jpg" alt="Logo" class="logo">
+      <div>
+        <h1>น้องแมวสรุปเงิน</h1>
+        <p class="subtitle">บันทึกรายรับรายจ่ายน่ารักๆ</p>
+      </div>
+      <div id="authStatus" style="margin-left:auto; font-size:0.8rem;"></div>
+    </header>
+
+    <!-- Setup Modal for Supabase -->
+    <div id="setupModal" class="modal">
+      <div class="modal-content">
+        <h2>ตั้งค่า Supabase</h2>
+        <p style="font-size:0.9rem; margin-bottom:12px; color:#666;">วางค่าจาก Supabase ที่นี่ (ทำครั้งเดียว)</p>
+        <div class="form-group">
+          <label>Project URL</label>
+          <input type="text" id="setupUrl" placeholder="https://xxxx.supabase.co" required>
+        </div>
+        <div class="form-group">
+          <label>Publishable key</label>
+          <input type="text" id="setupKey" placeholder="sb_publishable_..." required>
+        </div>
+        <button id="saveSetupBtn" class="submit-btn">บันทึกและเริ่มใช้งาน</button>
+      </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+      <div class="modal-content">
+        <h2>เข้าสู่ระบบ / สมัคร</h2>
+        <p style="font-size:0.9rem; margin-bottom:12px; color:#666;">ใช้สำหรับซิงค์ข้อมูลข้ามเครื่อง</p>
+        <div class="form-group">
+          <label>อีเมล</label>
+          <input type="email" id="email" required placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label>รหัสผ่าน</label>
+          <input type="password" id="password" required placeholder="อย่างน้อย 6 ตัว">
+        </div>
+        <button id="loginBtn" class="submit-btn">เข้าสู่ระบบ</button>
+        <button id="signupBtn" class="secondary-btn" style="margin-top:8px; width:100%;">สมัครสมาชิก</button>
+        <button id="anonBtn" class="secondary-btn" style="margin-top:8px; width:100%;">ใช้แบบไม่ล็อกอิน (เครื่องนี้เท่านั้น)</button>
+      </div>
+    </div>
+
+    <div class="month-selector">
+      <button id="prevMonth" class="nav-btn">◀</button>
+      <span id="currentMonth"></span>
+      <button id="nextMonth" class="nav-btn">▶</button>
+    </div>
+
+    <div class="summary-cards">
+      <div class="card balance-card">
+        <img src="assets/deco-cat.jpg" class="card-cat" alt="">
+        <div class="card-content">
+          <div class="card-label">ยอดคงเหลือ</div>
+          <div class="card-amount" id="balance">0 บาท</div>
+        </div>
+      </div>
+      <div class="card income-card">
+        <img src="assets/income-cat.jpg" class="card-cat" alt="">
+        <div class="card-content">
+          <div class="card-label">รายรับ</div>
+          <div class="card-amount income" id="totalIncome">0 บาท</div>
+        </div>
+      </div>
+      <div class="card expense-card">
+        <img src="assets/expense-cat.jpg" class="card-cat" alt="">
+        <div class="card-content">
+          <div class="card-label">รายจ่าย</div>
+          <div class="card-amount expense" id="totalExpense">0 บาท</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn income-btn" id="addIncomeBtn">
+        <img src="assets/income-cat.jpg" alt="">
+        <span>เพิ่มรายรับ</span>
+      </button>
+      <button class="action-btn expense-btn" id="addExpenseBtn">
+        <img src="assets/expense-cat.jpg" alt="">
+        <span>เพิ่มรายจ่าย</span>
+      </button>
+    </div>
+
+    <div class="chart-section">
+      <h3>สรุปตามหมวดหมู่</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
+
+    <div class="transactions">
+      <h3>รายการล่าสุด</h3>
+      <div id="transactionList" class="list"></div>
+    </div>
+
+    <div class="footer-actions">
+      <button id="exportBtn" class="secondary-btn">ส่งออกข้อมูล</button>
+      <button id="importBtn" class="secondary-btn">นำเข้าข้อมูล</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+  </div>
+
+  <!-- Modal for adding transaction -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 id="modalTitle">เพิ่มรายการ</h2>
+      <form id="transactionForm">
+        <input type="hidden" id="editId">
+        <input type="hidden" id="type">
+        <div class="form-group">
+          <label>จำนวนเงิน (บาท)</label>
+          <input type="number" id="amount" step="0.01" min="0" required placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>หมวดหมู่</label>
+          <select id="category" required></select>
+        </div>
+        <div class="form-group">
+          <label>วันที่</label>
+          <input type="date" id="date" required>
+        </div>
+        <div class="form-group">
+          <label>บันทึก (ไม่บังคับ)</label>
+          <input type="text" id="note" placeholder="เช่น ค่าอาหารแมว">
+        </div>
+        <button type="submit" class="submit-btn">บันทึก</button>
+        <button type="button" id="deleteBtn" class="secondary-btn" style="margin-top:8px; display:none; background:#ffebee; color:#c62828;">ลบรายการนี้</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
